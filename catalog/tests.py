@@ -393,3 +393,94 @@ class SeedStoreCommandTests(TestCase):
         self.assertEqual(user_product.category, user_category)
         self.assertEqual(user_product.price, Decimal("123.45"))
         self.assertFalse(user_product.is_available)
+
+
+class StorefrontPageTests(TestCase):
+    @classmethod
+    def setUpTestData(cls):
+        cls.category = Category.objects.create(
+            name="Развивающие игрушки", slug="educational-toys"
+        )
+        cls.available_product = Product.objects.create(
+            name="Счётные палочки",
+            slug="counting-sticks",
+            description="Набор палочек для первых занятий счётом.",
+            price=Decimal("1299.90"),
+            category=cls.category,
+            recommended_age="От 4 лет",
+        )
+        cls.unavailable_product = Product.objects.create(
+            name="Пазл с животными",
+            slug="animal-puzzle",
+            description="Красочный пазл из крупных деталей.",
+            price=Decimal("890.00"),
+            category=cls.category,
+            recommended_age="От 3 лет",
+            is_available=False,
+        )
+
+    def test_home_page_uses_template_and_displays_database_data(self):
+        response = self.client.get(reverse("catalog:home"))
+
+        self.assertEqual(response.status_code, 200)
+        self.assertTemplateUsed(response, "catalog/home.html")
+        self.assertContains(response, self.category.name)
+        self.assertContains(response, self.available_product.name)
+        self.assertNotContains(response, self.unavailable_product.name)
+        self.assertIn(self.category, response.context["categories"])
+        self.assertIn(self.available_product, response.context["featured_products"])
+
+    def test_home_page_handles_no_products(self):
+        Product.objects.all().delete()
+
+        response = self.client.get(reverse("catalog:home"))
+
+        self.assertEqual(response.status_code, 200)
+        self.assertContains(response, "Сейчас нет доступных товаров")
+
+    def test_catalog_displays_products_with_metadata_and_detail_links(self):
+        response = self.client.get(reverse("catalog:product_list"))
+
+        self.assertEqual(response.status_code, 200)
+        self.assertTemplateUsed(response, "catalog/product_list.html")
+        self.assertContains(response, self.available_product.name)
+        self.assertContains(response, self.unavailable_product.name)
+        self.assertContains(response, "1299.90")
+        self.assertContains(response, self.category.name)
+        self.assertContains(
+            response, reverse("catalog:product_detail", args=[self.available_product.slug])
+        )
+
+    def test_catalog_handles_empty_database(self):
+        Product.objects.all().delete()
+
+        response = self.client.get(reverse("catalog:product_list"))
+
+        self.assertEqual(response.status_code, 200)
+        self.assertContains(response, "Каталог пока пуст")
+
+    def test_product_detail_displays_all_product_information(self):
+        response = self.client.get(
+            reverse("catalog:product_detail", args=[self.available_product.slug])
+        )
+
+        self.assertEqual(response.status_code, 200)
+        self.assertTemplateUsed(response, "catalog/product_detail.html")
+        self.assertContains(response, self.available_product.name)
+        self.assertContains(response, "1299.90")
+        self.assertContains(response, self.available_product.description)
+        self.assertContains(response, self.available_product.recommended_age)
+        self.assertContains(response, "В наличии")
+
+    def test_unknown_product_detail_returns_404(self):
+        response = self.client.get(reverse("catalog:product_detail", args=["unknown-toy"]))
+
+        self.assertEqual(response.status_code, 404)
+
+    def test_unavailable_product_detail_explains_its_status(self):
+        response = self.client.get(
+            reverse("catalog:product_detail", args=[self.unavailable_product.slug])
+        )
+
+        self.assertEqual(response.status_code, 200)
+        self.assertContains(response, "Нет в наличии")

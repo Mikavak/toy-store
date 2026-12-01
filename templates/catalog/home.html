@@ -1,0 +1,34 @@
+{% extends 'base.html' %}
+
+{% block title %}Toy Store — игрушки для маленьких открытий{% endblock %}
+
+{% block content %}
+<section class="hero">
+  <div class="container hero-content">
+    <p class="eyebrow">Добро пожаловать в Toy Store</p>
+    <h1>Игрушки, с которыми хочется расти</h1>
+    <p>Подбираем добрые, увлекательные и развивающие подарки для детства.</p>
+    <a class="button" href="{% url 'catalog:product_list' %}">Смотреть каталог</a>
+  </div>
+</section>
+
+<section class="section container">
+  <div class="section-heading"><div><p class="eyebrow">Выберите настроение</p><h2>Категории</h2></div><a class="text-link" href="{% url 'catalog:product_list' %}">Все игрушки</a></div>
+  {% if categories %}
+    <div class="category-grid">
+      {% for category in categories %}<a class="category-card" href="{% url 'catalog:product_list' %}"><span class="category-icon" aria-hidden="true">✦</span>{{ category.name }}</a>{% endfor %}
+    </div>
+  {% else %}<p class="empty-state">Категории скоро появятся.</p>{% endif %}
+</section>
+
+<section class="section section-tint">
+  <div class="container">
+    <div class="section-heading"><div><p class="eyebrow">Можно забрать сегодня</p><h2>Популярные игрушки</h2></div><a class="text-link" href="{% url 'catalog:product_list' %}">Перейти в каталог</a></div>
+    {% if featured_products %}
+      <div class="product-grid">
+        {% for product in featured_products %}{% include 'catalog/includes/product_card.html' with product=product %}{% endfor %}
+      </div>
+    {% else %}<p class="empty-state">Сейчас нет доступных товаров. Загляните к нам чуть позже.</p>{% endif %}
+  </div>
+</section>
+{% endblock %}
