@@ -1,0 +1,20 @@
+{% extends 'base.html' %}
+
+{% block title %}{{ product.name }} — Toy Store{% endblock %}
+
+{% block content %}
+<section class="section container">
+  <a class="back-link" href="{% url 'catalog:product_list' %}">← Вернуться в каталог</a>
+  <article class="product-detail">
+    <div class="product-media product-media-large">
+      {% if product.image %}<img src="{{ product.image }}" alt="{{ product.name }}">{% else %}<span aria-hidden="true">✦</span><span class="visually-hidden">Изображение товара отсутствует</span>{% endif %}
+    </div>
+    <div class="product-info">
+      <p class="eyebrow">{{ product.category.name }}</p><h1>{{ product.name }}</h1>
+      <p class="price">{{ product.price|floatformat:2 }} ₽</p>
+      <p class="description">{{ product.description }}</p>
+      <dl class="product-specs"><div><dt>Категория</dt><dd>{{ product.category.name }}</dd></div><div><dt>Рекомендуемый возраст</dt><dd>{{ product.recommended_age }}</dd></div><div><dt>Наличие</dt><dd>{% if product.is_available %}<span class="availability available">В наличии</span>{% else %}<span class="availability unavailable">Нет в наличии</span>{% endif %}</dd></div></dl>
+    </div>
+  </article>
+</section>
+{% endblock %}

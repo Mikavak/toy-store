@@ -1,0 +1,34 @@
+{% load static %}
+<!doctype html>
+<html lang="ru">
+  <head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <meta name="description" content="Toy Store — магазин игрушек для маленьких открытий.">
+    <title>{% block title %}Toy Store{% endblock %}</title>
+    <link rel="stylesheet" href="{% static 'css/style.css' %}">
+  </head>
+  <body>
+    <header class="site-header">
+      <div class="container header-content">
+        <a class="brand" href="{% url 'catalog:home' %}" aria-label="Toy Store, главная">Toy Store</a>
+        <nav class="main-nav" aria-label="Основная навигация">
+          <a href="{% url 'catalog:home' %}">Главная</a>
+          <a href="{% url 'catalog:product_list' %}">Каталог</a>
+        </nav>
+      </div>
+    </header>
+
+    <main>
+      {% block content %}{% endblock %}
+    </main>
+
+    <footer class="site-footer">
+      <div class="container footer-content">
+        <div><a class="brand brand-footer" href="{% url 'catalog:home' %}">Toy Store</a><p>Маленькие игрушки для больших открытий.</p></div>
+        <div><h2>Контакты</h2><p>hello@toystore.example<br>+7 (000) 000-00-00</p></div>
+        <p class="demo-note">Демонстрационная версия магазина</p>
+      </div>
+    </footer>
+  </body>
+</html>

@@ -1,0 +1,14 @@
+{% extends 'base.html' %}
+
+{% block title %}Каталог — Toy Store{% endblock %}
+
+{% block content %}
+<section class="page-intro"><div class="container"><p class="eyebrow">Toy Store</p><h1>Каталог игрушек</h1><p>Выбирайте игрушки для игры, творчества и новых навыков.</p></div></section>
+<section class="section container">
+  {% if products %}
+    <div class="product-grid">
+      {% for product in products %}{% include 'catalog/includes/product_card.html' with product=product %}{% endfor %}
+    </div>
+  {% else %}<div class="empty-state"><h2>Каталог пока пуст</h2><p>Мы уже готовим для вас новые игрушки.</p></div>{% endif %}
+</section>
+{% endblock %}
