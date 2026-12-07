@@ -484,3 +484,112 @@ class StorefrontPageTests(TestCase):
 
         self.assertEqual(response.status_code, 200)
         self.assertContains(response, "Нет в наличии")
+
+
+class CatalogSearchFilterSortingTests(TestCase):
+    @classmethod
+    def setUpTestData(cls):
+        cls.builders = Category.objects.create(name="Конструкторы", slug="builders")
+        cls.soft_toys = Category.objects.create(name="Мягкие игрушки", slug="soft-toys")
+        cls.alphabet = Product.objects.create(
+            name="Азбука", slug="alphabet-set", description="", price=Decimal("500.00"),
+            category=cls.builders, recommended_age="От 3 лет"
+        )
+        cls.castle = Product.objects.create(
+            name="Замок", slug="castle", description="", price=Decimal("1200.00"),
+            category=cls.builders, recommended_age="От 5 лет"
+        )
+        cls.bear = Product.objects.create(
+            name="Soft Bear", slug="soft-bear", description="", price=Decimal("800.00"),
+            category=cls.soft_toys, recommended_age="От 1 года"
+        )
+        cls.blocks = Product.objects.create(
+            name="Яркие кубики", slug="bright-blocks", description="", price=Decimal("500.00"),
+            category=cls.builders, recommended_age="От 2 лет"
+        )
+
+    def catalog(self, **params):
+        return self.client.get(reverse("catalog:product_list"), params)
+
+    def product_names(self, response):
+        return [product.name for product in response.context["products"]]
+
+    def test_search_by_full_name(self):
+        response = self.catalog(q="Азбука")
+        self.assertEqual(self.product_names(response), [self.alphabet.name])
+
+    def test_search_by_partial_name(self):
+        response = self.catalog(q="куб")
+        self.assertEqual(self.product_names(response), [self.blocks.name])
+
+    def test_search_is_case_insensitive(self):
+        response = self.catalog(q="sOfT bEaR")
+        self.assertEqual(self.product_names(response), [self.bear.name])
+
+    def test_search_with_no_results_shows_empty_state(self):
+        response = self.catalog(q="несуществующая игрушка")
+        self.assertEqual(self.product_names(response), [])
+        self.assertContains(response, "Ничего не найдено")
+
+    def test_filter_by_category(self):
+        response = self.catalog(category=self.soft_toys.slug)
+        self.assertEqual(self.product_names(response), [self.bear.name])
+
+    def test_filter_by_minimum_price(self):
+        response = self.catalog(min_price="800.00")
+        self.assertEqual(self.product_names(response), [self.bear.name, self.castle.name])
+
+    def test_filter_by_maximum_price(self):
+        response = self.catalog(max_price="500.00")
+        self.assertEqual(self.product_names(response), [self.alphabet.name, self.blocks.name])
+
+    def test_combines_search_category_and_price_filters(self):
+        response = self.catalog(q="к", category=self.builders.slug, min_price="400", max_price="600")
+        self.assertEqual(self.product_names(response), [self.alphabet.name, self.blocks.name])
+
+    def test_sorts_by_name_with_id_as_secondary_order(self):
+        duplicate = Product.objects.create(
+            name=self.alphabet.name, slug="alphabet-set-second", description="", price=Decimal("700.00"),
+            category=self.builders, recommended_age="От 3 лет"
+        )
+        response = self.catalog(sort="name")
+        products = list(response.context["products"])
+        self.assertEqual([product.name for product in products], sorted(product.name for product in products))
+        self.assertLess(products.index(self.alphabet), products.index(duplicate))
+
+    def test_sorts_by_price_ascending_with_id_as_secondary_order(self):
+        response = self.catalog(sort="price_asc")
+        self.assertEqual(self.product_names(response), [self.alphabet.name, self.blocks.name, self.bear.name, self.castle.name])
+
+    def test_sorts_by_price_descending(self):
+        response = self.catalog(sort="price_desc")
+        self.assertEqual(self.product_names(response), [self.castle.name, self.bear.name, self.alphabet.name, self.blocks.name])
+
+    def test_unknown_sort_uses_name_sorting(self):
+        response = self.catalog(sort="unexpected")
+        self.assertEqual(response.context["filters"]["sort"], "name")
+        self.assertEqual(self.product_names(response), [self.bear.name, self.alphabet.name, self.castle.name, self.blocks.name])
+
+    def test_invalid_price_values_are_safe_and_reported(self):
+        response = self.catalog(min_price="not-a-price", max_price="-1")
+        self.assertEqual(response.status_code, 200)
+        self.assertContains(response, "Введите корректное значение цены.")
+        self.assertEqual(len(self.product_names(response)), 4)
+
+    def test_minimum_price_greater_than_maximum_reports_error(self):
+        response = self.catalog(min_price="1000", max_price="500")
+        self.assertEqual(self.product_names(response), [])
+        self.assertContains(response, "Минимальная цена не может быть больше максимальной.")
+
+    def test_form_preserves_parameters(self):
+        response = self.catalog(q="куб", category=self.builders.slug, min_price="400", max_price="600", sort="price_desc")
+        self.assertContains(response, 'value="куб"')
+        self.assertContains(response, 'value="builders" selected')
+        self.assertContains(response, 'value="400"')
+        self.assertContains(response, 'value="600"')
+        self.assertContains(response, 'value="price_desc" selected')
+
+    def test_empty_catalog_state_without_filters(self):
+        Product.objects.all().delete()
+        response = self.catalog()
+        self.assertContains(response, "Каталог пока пуст")
