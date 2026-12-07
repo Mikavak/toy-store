@@ -16,7 +16,7 @@
   <div class="section-heading"><div><p class="eyebrow">Выберите настроение</p><h2>Категории</h2></div><a class="text-link" href="{% url 'catalog:product_list' %}">Все игрушки</a></div>
   {% if categories %}
     <div class="category-grid">
-      {% for category in categories %}<a class="category-card" href="{% url 'catalog:product_list' %}"><span class="category-icon" aria-hidden="true">✦</span>{{ category.name }}</a>{% endfor %}
+      {% for category in categories %}<a class="category-card" href="{% url 'catalog:product_list' %}?category={{ category.slug }}"><span class="category-icon" aria-hidden="true">✦</span>{{ category.name }}</a>{% endfor %}
     </div>
   {% else %}<p class="empty-state">Категории скоро появятся.</p>{% endif %}
 </section>

@@ -430,6 +430,14 @@ class StorefrontPageTests(TestCase):
         self.assertIn(self.category, response.context["categories"])
         self.assertIn(self.available_product, response.context["featured_products"])
 
+    def test_home_category_link_opens_catalog_with_category_filter(self):
+        response = self.client.get(reverse("catalog:home"))
+
+        self.assertContains(
+            response,
+            f'{reverse("catalog:product_list")}?category={self.category.slug}',
+        )
+
     def test_home_page_handles_no_products(self):
         Product.objects.all().delete()
 
